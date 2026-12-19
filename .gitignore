@@ -1,0 +1,27 @@
+# Secrets and machine-specific configuration
+.env
+.env.*
+!.env.example
+*.local.*
+.vscode/settings.json
+
+# Virtual environments and generated Python files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.coverage
+
+# Local NCHS source data
+*.parquet
+Nat2025PublicUS*
+**/natality_2025_parquet/
+
+# Local database files
+*.duckdb
+*.db
+
+# Operating system files
+.DS_Store
