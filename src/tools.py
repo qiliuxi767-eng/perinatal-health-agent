@@ -1,4 +1,8 @@
 from copy import deepcopy
+import re
+
+import sqlglot
+from sqlglot import exp
 
 
 _COLUMNS: tuple[dict[str, object], ...] = (
@@ -124,4 +128,188 @@ def describe_columns() -> dict[str, object]:
                 "regression covariate completeness is not required."
             ),
         },
+    }
+
+
+ALLOWED_SQL_COLUMNS = {
+    "DPLURAL",
+    "MAGER",
+    "DBWT",
+    "MRACEHISP",
+    "MEDUC",
+    "F_MEDUC",
+    "LBO_REC",
+    "SEX",
+    "OEGest_Comb",
+}
+
+ALLOWED_SQL_FUNCTIONS = {
+    "AVG",
+    "CASE",
+    "CAST",
+    "COALESCE",
+    "COUNT",
+    "IF",
+    "ROUND",
+    "SUM",
+    "TRY_CAST",
+}
+
+MAX_RESULT_ROWS = 100
+MINIMUM_GROUP_SIZE = 20
+MAX_SQL_LENGTH = 4000
+
+
+def _clean_error(message: str) -> str:
+    message = re.sub(r"\s+", " ", message).strip()
+    return message[:500]
+
+
+def query_sql(
+    connection,
+    sql: str,
+    max_rows: int = MAX_RESULT_ROWS,
+    minimum_group_size: int = MINIMUM_GROUP_SIZE,
+) -> dict[str, object]:
+    if not isinstance(sql, str) or not sql.strip():
+        return {"ok": False, "error": "SQL must be a non-empty string."}
+    if len(sql) > MAX_SQL_LENGTH:
+        return {"ok": False, "error": "SQL is too long."}
+    if ";" in sql:
+        return {"ok": False, "error": "Only one SQL statement is allowed."}
+
+    max_rows = max(1, min(max_rows, MAX_RESULT_ROWS))
+    minimum_group_size = max(1, minimum_group_size)
+
+    try:
+        parsed_statements = sqlglot.parse(sql, read="duckdb")
+    except sqlglot.errors.ParseError as error:
+        return {"ok": False, "error": f"SQL parse error: {_clean_error(str(error))}"}
+
+    if len(parsed_statements) != 1 or not isinstance(parsed_statements[0], exp.Select):
+        return {"ok": False, "error": "Only a single SELECT statement is allowed."}
+
+    statement = parsed_statements[0]
+
+    if statement.find(exp.With):
+        return {"ok": False, "error": "WITH queries are not allowed."}
+    if statement.find(exp.Subquery):
+        return {"ok": False, "error": "Subqueries are not allowed."}
+    if statement.find(exp.Join):
+        return {"ok": False, "error": "JOIN queries are not allowed."}
+    for projection in statement.expressions:
+        if isinstance(projection.unalias(), exp.Star):
+            return {
+                "ok": False,
+                "error": "SELECT * and wildcard expressions are not allowed.",
+            }
+
+    tables = {
+        table.name.lower()
+        for table in statement.find_all(exp.Table)
+    }
+    if tables != {"births"}:
+        return {"ok": False, "error": "Only the births table is allowed."}
+
+    select_aliases = {
+        alias.alias.lower()
+        for alias in statement.find_all(exp.Alias)
+        if alias.alias
+    }
+    for column in statement.find_all(exp.Column):
+        name = column.name.upper()
+        if name not in ALLOWED_SQL_COLUMNS and column.name.lower() not in select_aliases:
+            return {
+                "ok": False,
+                "error": f"Column '{column.name}' is not an allowed analytic column.",
+            }
+
+    aggregate_functions = list(statement.find_all(exp.AggFunc))
+    if not aggregate_functions:
+        return {
+            "ok": False,
+            "error": "The query must include an aggregate function.",
+        }
+
+    for function in statement.find_all(exp.Func):
+        function_name = function.sql_name().upper()
+        if function_name in {"AND", "OR", "NOT", "BETWEEN", "IN", "IS"}:
+            continue
+        if function_name not in ALLOWED_SQL_FUNCTIONS:
+            return {
+                "ok": False,
+                "error": f"Function '{function_name}' is not allowed.",
+            }
+
+    group_expression = statement.args.get("group")
+    grouped_columns = set()
+    if group_expression is not None:
+        grouped_columns = {
+            column.name.lower()
+            for column in group_expression.find_all(exp.Column)
+        }
+        grouped_columns.update(
+            select_aliases
+        )
+
+    for projection in statement.expressions:
+        projection_value = projection.unalias()
+        if isinstance(projection_value, exp.Column):
+            if projection_value.name.lower() not in grouped_columns:
+                return {
+                    "ok": False,
+                    "error": "Individual columns cannot be returned without aggregation.",
+                }
+
+    statement.set("limit", exp.Limit(expression=exp.Literal.number(max_rows)))
+    safe_sql = statement.sql(dialect="duckdb")
+
+    try:
+        cursor = connection.execute(safe_sql)
+        column_names = [
+            description[0]
+            for description in cursor.description
+        ]
+        raw_rows = cursor.fetchall()
+    except Exception as error:
+        return {
+            "ok": False,
+            "error": f"DuckDB execution error: {_clean_error(str(error))}",
+        }
+
+    suppressed_rows = []
+    has_group_by = statement.args.get("group") is not None
+    count_column_names = {
+        "n",
+        "count",
+        "births",
+        "total_births",
+        "lbw_births",
+        "cases",
+        "total",
+    }
+
+    for row in raw_rows:
+        if has_group_by:
+            should_suppress = False
+            for column_name, value in zip(column_names, row):
+                normalized_name = re.sub(r"[^a-z0-9]+", "_", column_name.lower())
+                count_like = (
+                    normalized_name in count_column_names
+                    or normalized_name.startswith(("n_", "count_", "total_", "births_", "cases_"))
+                )
+                if count_like and isinstance(value, (int, float)):
+                    if value < minimum_group_size:
+                        should_suppress = True
+                        break
+            if should_suppress:
+                continue
+        suppressed_rows.append(list(row))
+
+    return {
+        "ok": True,
+        "columns": column_names,
+        "rows": suppressed_rows[:max_rows],
+        "row_count": len(suppressed_rows[:max_rows]),
+        "suppressed_small_groups": len(raw_rows) - len(suppressed_rows),
     }
