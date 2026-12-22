@@ -1,0 +1,42 @@
+{
+  "numeric_accuracy": 1.0,
+  "sql_execution_success_rate": 1.0,
+  "error_recovery_success": 1.0,
+  "cases": [
+    {
+      "id": "all-live-births",
+      "question": "How many live births were recorded in 2025?",
+      "executed": true,
+      "numeric_match": true,
+      "error": null
+    },
+    {
+      "id": "singleton-live-births",
+      "question": "How many singleton live births were recorded in 2025?",
+      "executed": true,
+      "numeric_match": true,
+      "error": null
+    },
+    {
+      "id": "lbw-prevalence",
+      "question": "What was the prevalence of low birth weight among singleton births?",
+      "executed": true,
+      "numeric_match": true,
+      "error": null
+    },
+    {
+      "id": "highest-lbw-prevalence",
+      "question": "Which maternal age group had the highest low birth weight prevalence?",
+      "executed": true,
+      "numeric_match": true,
+      "error": null
+    },
+    {
+      "id": "largest-lbw-case-count",
+      "question": "Which maternal age group had the largest number of low birth weight births?",
+      "executed": true,
+      "numeric_match": true,
+      "error": null
+    }
+  ]
+}

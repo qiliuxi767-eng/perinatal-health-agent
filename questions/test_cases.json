@@ -1,0 +1,46 @@
+[
+  {
+    "id": "all-live-births",
+    "question": "How many live births were recorded in 2025?",
+    "sql": "SELECT COUNT(*) AS births FROM births",
+    "expected": {
+      "births": 3619990
+    }
+  },
+  {
+    "id": "singleton-live-births",
+    "question": "How many singleton live births were recorded in 2025?",
+    "sql": "SELECT COUNT(*) AS births FROM births WHERE DPLURAL = '1'",
+    "expected": {
+      "births": 3510063
+    }
+  },
+  {
+    "id": "lbw-prevalence",
+    "question": "What was the prevalence of low birth weight among singleton births?",
+    "sql": "SELECT COUNT(*) AS total_births, COUNT(*) FILTER (WHERE TRY_CAST(DBWT AS INTEGER) < 2500) AS lbw_births, ROUND(100.0 * AVG(CASE WHEN TRY_CAST(DBWT AS INTEGER) < 2500 THEN 1 ELSE 0 END), 3) AS lbw_percentage FROM births WHERE DPLURAL = '1' AND TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 50 AND TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165",
+    "expected": {
+      "total_births": 3506671,
+      "lbw_births": 242848,
+      "lbw_percentage": 6.925
+    }
+  },
+  {
+    "id": "highest-lbw-prevalence",
+    "question": "Which maternal age group had the highest low birth weight prevalence?",
+    "sql": "SELECT CASE WHEN TRY_CAST(MAGER AS INTEGER) < 20 THEN 'Under 20' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 20 AND 24 THEN '20-24' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 25 AND 29 THEN '25-29' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 30 AND 34 THEN '30-34' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 35 AND 39 THEN '35-39' WHEN TRY_CAST(MAGER AS INTEGER) >= 40 THEN '40+' END AS age_group, COUNT(*) AS total_births, COUNT(*) FILTER (WHERE TRY_CAST(DBWT AS INTEGER) < 2500) AS lbw_births, ROUND(100.0 * AVG(CASE WHEN TRY_CAST(DBWT AS INTEGER) < 2500 THEN 1 ELSE 0 END), 3) AS lbw_percentage FROM births WHERE DPLURAL = '1' AND TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 50 AND TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165 GROUP BY age_group",
+    "expected": {
+      "age_group": "Under 20",
+      "lbw_percentage": 10.286
+    }
+  },
+  {
+    "id": "largest-lbw-case-count",
+    "question": "Which maternal age group had the largest number of low birth weight births?",
+    "sql": "SELECT CASE WHEN TRY_CAST(MAGER AS INTEGER) < 20 THEN 'Under 20' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 20 AND 24 THEN '20-24' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 25 AND 29 THEN '25-29' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 30 AND 34 THEN '30-34' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 35 AND 39 THEN '35-39' WHEN TRY_CAST(MAGER AS INTEGER) >= 40 THEN '40+' END AS age_group, COUNT(*) AS total_births, COUNT(*) FILTER (WHERE TRY_CAST(DBWT AS INTEGER) < 2500) AS lbw_births, ROUND(100.0 * AVG(CASE WHEN TRY_CAST(DBWT AS INTEGER) < 2500 THEN 1 ELSE 0 END), 3) AS lbw_percentage FROM births WHERE DPLURAL = '1' AND TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 50 AND TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165 GROUP BY age_group",
+    "expected": {
+      "age_group": "30-34",
+      "lbw_births": 67807
+    }
+  }
+]

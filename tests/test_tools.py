@@ -1,6 +1,7 @@
 import os
 import sys
 import unittest
+import importlib.util
 from pathlib import Path
 
 
@@ -188,6 +189,32 @@ class DatabaseAndToolTests(unittest.TestCase):
         self.assertTrue(
             all(row[1] >= 20 for row in result["rows"])
         )
+
+    def test_evaluation_script_metrics(self):
+        evaluate_path = PROJECT_ROOT / "questions" / "evaluate.py"
+        spec = importlib.util.spec_from_file_location(
+            "perinatal_evaluate",
+            evaluate_path,
+        )
+        evaluate_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(evaluate_module)
+
+        test_cases = [
+            {
+                "id": "singleton-live-births",
+                "question": "How many singleton live births were recorded in 2025?",
+                "sql": "SELECT COUNT(*) AS births FROM births WHERE DPLURAL = '1'",
+                "expected": {"births": 3510063},
+            }
+        ]
+        metrics = evaluate_module.evaluate(
+            self.connection,
+            test_cases,
+        )
+
+        self.assertEqual(metrics["sql_execution_success_rate"], 1.0)
+        self.assertEqual(metrics["numeric_accuracy"], 1.0)
+        self.assertEqual(metrics["error_recovery_success"], 1.0)
 
 
 if __name__ == "__main__":
