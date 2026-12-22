@@ -175,12 +175,12 @@ class DatabaseAndToolTests(unittest.TestCase):
         result = query_sql(
             self.connection,
             """
-            SELECT DBWT, COUNT(*) AS n
+            SELECT MAGER, COUNT(*) AS n
             FROM births
-            WHERE DPLURAL = '1'
-            GROUP BY DBWT
+            WHERE DPLURAL = '1' AND TRY_CAST(MAGER AS INTEGER) = 12
+            GROUP BY MAGER
             """,
-            minimum_group_size=20,
+            minimum_group_size=50,
         )
 
         self.assertTrue(result["ok"])

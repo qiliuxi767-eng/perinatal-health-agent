@@ -42,5 +42,45 @@
       "age_group": "30-34",
       "lbw_births": 67807
     }
+  },
+  {
+    "id": "singleton-missing-weight",
+    "question": "How many singleton births had DBWT=9999, not stated?",
+    "sql": "SELECT COUNT(*) AS births FROM births WHERE DPLURAL = '1' AND TRY_CAST(DBWT AS INTEGER) = 9999",
+    "expected": {
+      "births": 3392
+    }
+  },
+  {
+    "id": "under20-missing-weight",
+    "question": "How many singleton births under age 20 had missing birth weight?",
+    "sql": "SELECT COUNT(*) AS births FROM births WHERE DPLURAL = '1' AND TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 19 AND TRY_CAST(DBWT AS INTEGER) = 9999",
+    "expected": {
+      "births": 90
+    }
+  },
+  {
+    "id": "birth-weight-exactly-2500",
+    "question": "How many singleton births weighed exactly 2500 grams?",
+    "sql": "SELECT COUNT(*) AS births FROM births WHERE DPLURAL = '1' AND TRY_CAST(DBWT AS INTEGER) = 2500",
+    "expected": {
+      "births": 3694
+    }
+  },
+  {
+    "id": "complete-regression-cohort",
+    "question": "How many births were in the complete-case regression cohort?",
+    "sql": "SELECT COUNT(*) AS births FROM births WHERE DPLURAL = '1' AND TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 50 AND TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165 AND TRY_CAST(MRACEHISP AS INTEGER) BETWEEN 1 AND 7 AND TRY_CAST(MEDUC AS INTEGER) BETWEEN 1 AND 8 AND F_MEDUC = '1' AND TRY_CAST(LBO_REC AS INTEGER) BETWEEN 1 AND 8 AND SEX IN ('M', 'F')",
+    "expected": {
+      "births": 3414673
+    }
+  },
+  {
+    "id": "valid-gestational-cohort",
+    "question": "How many births were in the valid gestational-age sensitivity cohort?",
+    "sql": "SELECT COUNT(*) AS births FROM births WHERE DPLURAL = '1' AND TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 50 AND TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165 AND TRY_CAST(MRACEHISP AS INTEGER) BETWEEN 1 AND 7 AND TRY_CAST(MEDUC AS INTEGER) BETWEEN 1 AND 8 AND F_MEDUC = '1' AND TRY_CAST(LBO_REC AS INTEGER) BETWEEN 1 AND 8 AND SEX IN ('M', 'F') AND TRY_CAST(OEGest_Comb AS INTEGER) BETWEEN 17 AND 47",
+    "expected": {
+      "births": 3413512
+    }
   }
 ]

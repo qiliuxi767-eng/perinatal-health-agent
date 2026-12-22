@@ -140,7 +140,7 @@ ALLOWED_SQL_COLUMNS = {
     "F_MEDUC",
     "LBO_REC",
     "SEX",
-    "OEGest_Comb",
+    "OEGEST_COMB",
 }
 
 ALLOWED_SQL_FUNCTIONS = {

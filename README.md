@@ -239,7 +239,7 @@ These numbers describe direct tool execution and prewritten reference SQL.
 They do **not** measure real OpenAI model accuracy, natural-language answer
 quality, or the model's ability to generate a retry SQL.
 
-Five test cases are in `questions/test_cases.json`. The saved run is in
+Ten test cases are in `questions/test_cases.json`. The saved run is in
 `questions/evaluation_results.json`. The complete offline unit suite is
 currently 11 tests.
 

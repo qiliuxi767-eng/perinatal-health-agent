@@ -37,6 +37,41 @@
       "executed": true,
       "numeric_match": true,
       "error": null
+    },
+    {
+      "id": "singleton-missing-weight",
+      "question": "How many singleton births had DBWT=9999, not stated?",
+      "executed": true,
+      "numeric_match": true,
+      "error": null
+    },
+    {
+      "id": "under20-missing-weight",
+      "question": "How many singleton births under age 20 had missing birth weight?",
+      "executed": true,
+      "numeric_match": true,
+      "error": null
+    },
+    {
+      "id": "birth-weight-exactly-2500",
+      "question": "How many singleton births weighed exactly 2500 grams?",
+      "executed": true,
+      "numeric_match": true,
+      "error": null
+    },
+    {
+      "id": "complete-regression-cohort",
+      "question": "How many births were in the complete-case regression cohort?",
+      "executed": true,
+      "numeric_match": true,
+      "error": null
+    },
+    {
+      "id": "valid-gestational-cohort",
+      "question": "How many births were in the valid gestational-age sensitivity cohort?",
+      "executed": true,
+      "numeric_match": true,
+      "error": null
     }
   ]
 }
