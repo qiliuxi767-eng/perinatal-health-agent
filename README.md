@@ -138,7 +138,8 @@ The live run requires an API key with available credits and a model available
 to the account:
 
 ```bash
-.venv/bin/python src/agent.py
+.venv/bin/python src/agent.py \
+  --question "What was the prevalence of low birth weight among singleton births?"
 ```
 
 The model name defaults to `gpt-6-luna`. It can be overridden in `.env` with:

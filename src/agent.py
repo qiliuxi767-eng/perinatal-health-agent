@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 from pathlib import Path
@@ -140,6 +141,16 @@ def run_agent(
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Ask an aggregate question about 2025 NCHS Natality."
+    )
+    parser.add_argument(
+        "--question",
+        default="How many singleton live births were recorded in 2025?",
+        help="Natural-language question to answer from local aggregate data.",
+    )
+    args = parser.parse_args()
+
     load_dotenv(".env")
 
     data_dir = os.environ.get("NATALITY_PARQUET_DIR")
@@ -153,7 +164,7 @@ def main() -> int:
     try:
         client = OpenAI()
         result = run_agent(
-            question="How many singleton live births were recorded in 2025?",
+            question=args.question,
             client=client,
             connection=connection,
             model=model,
