@@ -95,6 +95,20 @@ python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
+### Open Perinatal Atlas (optional)
+
+After installing the dependencies, run this command from the project root.
+
+```bash
+.venv/bin/python -m streamlit run streamlit_app.py --server.address 127.0.0.1
+```
+
+**Reference Mode** displays ten saved results and their SQL from
+`questions/test_cases.json`. It requires no API key or local birth records.
+Switch to **Live Agent** to edit the selected question. **Run analysis** uses
+API credits and requires the configuration in step 2. Questions, SQL and
+aggregate tool outputs are sent to OpenAI. Do not enter personal information.
+
 ### 2. Configure local environment variables
 
 Copy the non-secret template:

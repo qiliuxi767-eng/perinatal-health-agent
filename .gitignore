@@ -25,3 +25,7 @@ Nat2025PublicUS*
 
 # Operating system files
 .DS_Store
+
+# Local development tools and Streamlit credentials
+.agents/
+.streamlit/secrets.toml
