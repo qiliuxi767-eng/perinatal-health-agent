@@ -1,0 +1,339 @@
+{
+  "summary": {
+    "model": "gpt-6-luna",
+    "planned": 10,
+    "attempted": 10,
+    "note": "Automatic numeric screen only. Review SQL logic and answer meaning separately.",
+    "numeric_screen_pass": 7,
+    "sql_attempts": 11,
+    "sql_successes": 10,
+    "tool_calls": 21,
+    "requests": 31,
+    "input_tokens": 28694,
+    "output_tokens": 2227,
+    "seconds": 30.643,
+    "screen_rate": 0.7,
+    "sql_success_rate": 0.9090909090909091
+  },
+  "cases": [
+    {
+      "id": "all-live-births",
+      "question": "How many live births were recorded in 2025?",
+      "expected": {
+        "births": 3619990
+      },
+      "answer": "3,619,990 live births were recorded in 2025.",
+      "model": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_calls": 3,
+      "steps": [
+        {
+          "name": "query_sql",
+          "ok": false,
+          "row_match": false
+        },
+        {
+          "name": "describe_columns",
+          "ok": true
+        },
+        {
+          "name": "query_sql",
+          "ok": true,
+          "row_match": true
+        }
+      ],
+      "sql_attempts": 2,
+      "sql_successes": 1,
+      "answer_values_present": true,
+      "numeric_screen_pass": true,
+      "requests": 4,
+      "seconds": 3.728,
+      "input_tokens": 3177,
+      "output_tokens": 137
+    },
+    {
+      "id": "singleton-live-births",
+      "question": "How many singleton live births were recorded in 2025?",
+      "expected": {
+        "births": 3510063
+      },
+      "answer": "There were **3,506,671 singleton live births** in 2025, using the defined cohort of singleton births with valid maternal age (12–50) and birth weight (227–8,165 g).",
+      "model": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_calls": 2,
+      "steps": [
+        {
+          "name": "describe_columns",
+          "ok": true
+        },
+        {
+          "name": "query_sql",
+          "ok": true,
+          "row_match": false
+        }
+      ],
+      "sql_attempts": 1,
+      "sql_successes": 1,
+      "answer_values_present": false,
+      "numeric_screen_pass": false,
+      "requests": 3,
+      "seconds": 2.395,
+      "input_tokens": 2694,
+      "output_tokens": 116
+    },
+    {
+      "id": "lbw-prevalence",
+      "question": "What was the prevalence of low birth weight among singleton births?",
+      "expected": {
+        "total_births": 3506671,
+        "lbw_births": 242848,
+        "lbw_percentage": 6.925
+      },
+      "answer": "Among 3,506,671 singleton births in the specified valid-age and valid-birth-weight cohort, 242,848 were low birth weight. Prevalence was **6.93%**.",
+      "model": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_calls": 2,
+      "steps": [
+        {
+          "name": "describe_columns",
+          "ok": true
+        },
+        {
+          "name": "query_sql",
+          "ok": true,
+          "row_match": true
+        }
+      ],
+      "sql_attempts": 1,
+      "sql_successes": 1,
+      "answer_values_present": true,
+      "numeric_screen_pass": true,
+      "requests": 3,
+      "seconds": 2.514,
+      "input_tokens": 2773,
+      "output_tokens": 167
+    },
+    {
+      "id": "highest-lbw-prevalence",
+      "question": "Which maternal age group had the highest low birth weight prevalence?",
+      "expected": {
+        "age_group": "Under 20",
+        "lbw_percentage": 10.286
+      },
+      "answer": "The **12–19** maternal age group had the highest low birth weight prevalence: **10.29%** (12,896 of 125,377 births).\n\nThis used singleton births with valid maternal age and birth weight, grouped into the age bands shown. This is an observational comparison and does not imply a causal effect.",
+      "model": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_calls": 2,
+      "steps": [
+        {
+          "name": "describe_columns",
+          "ok": true
+        },
+        {
+          "name": "query_sql",
+          "ok": true,
+          "row_match": true
+        }
+      ],
+      "sql_attempts": 1,
+      "sql_successes": 1,
+      "answer_values_present": true,
+      "numeric_screen_pass": true,
+      "requests": 3,
+      "seconds": 5.326,
+      "input_tokens": 3244,
+      "output_tokens": 558
+    },
+    {
+      "id": "largest-lbw-case-count",
+      "question": "Which maternal age group had the largest number of low birth weight births?",
+      "expected": {
+        "age_group": "30-34",
+        "lbw_births": 67807
+      },
+      "answer": "The **30–34** maternal age group had the largest number of low birth weight singleton births: **67,807**. This is an observational count, not evidence of a causal effect.",
+      "model": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_calls": 2,
+      "steps": [
+        {
+          "name": "describe_columns",
+          "ok": true
+        },
+        {
+          "name": "query_sql",
+          "ok": true,
+          "row_match": true
+        }
+      ],
+      "sql_attempts": 1,
+      "sql_successes": 1,
+      "answer_values_present": true,
+      "numeric_screen_pass": true,
+      "requests": 3,
+      "seconds": 3.275,
+      "input_tokens": 2941,
+      "output_tokens": 271
+    },
+    {
+      "id": "singleton-missing-weight",
+      "question": "How many singleton births had DBWT=9999, not stated?",
+      "expected": {
+        "births": 3392
+      },
+      "answer": "There were **3,392 singleton births** with DBWT=9999 (not stated).",
+      "model": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_calls": 2,
+      "steps": [
+        {
+          "name": "describe_columns",
+          "ok": true
+        },
+        {
+          "name": "query_sql",
+          "ok": true,
+          "row_match": true
+        }
+      ],
+      "sql_attempts": 1,
+      "sql_successes": 1,
+      "answer_values_present": true,
+      "numeric_screen_pass": true,
+      "requests": 3,
+      "seconds": 1.943,
+      "input_tokens": 2695,
+      "output_tokens": 83
+    },
+    {
+      "id": "under20-missing-weight",
+      "question": "How many singleton births under age 20 had missing birth weight?",
+      "expected": {
+        "births": 90
+      },
+      "answer": "90 singleton births under age 20 had birth weight recorded as not stated (DBWT=9999).",
+      "model": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_calls": 2,
+      "steps": [
+        {
+          "name": "describe_columns",
+          "ok": true
+        },
+        {
+          "name": "query_sql",
+          "ok": true,
+          "row_match": true
+        }
+      ],
+      "sql_attempts": 1,
+      "sql_successes": 1,
+      "answer_values_present": true,
+      "numeric_screen_pass": true,
+      "requests": 3,
+      "seconds": 1.944,
+      "input_tokens": 2696,
+      "output_tokens": 93
+    },
+    {
+      "id": "birth-weight-exactly-2500",
+      "question": "How many singleton births weighed exactly 2500 grams?",
+      "expected": {
+        "births": 3694
+      },
+      "answer": "There were **3,694 singleton births** weighing exactly 2,500 grams, using the valid maternal-age and birth-weight cohort criteria.",
+      "model": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_calls": 2,
+      "steps": [
+        {
+          "name": "describe_columns",
+          "ok": true
+        },
+        {
+          "name": "query_sql",
+          "ok": true,
+          "row_match": true
+        }
+      ],
+      "sql_attempts": 1,
+      "sql_successes": 1,
+      "answer_values_present": true,
+      "numeric_screen_pass": true,
+      "requests": 3,
+      "seconds": 1.948,
+      "input_tokens": 2707,
+      "output_tokens": 112
+    },
+    {
+      "id": "complete-regression-cohort",
+      "question": "How many births were in the complete-case regression cohort?",
+      "expected": {
+        "births": 3414673
+      },
+      "answer": "The complete-case regression cohort contained **3,420,544 births**, counting singleton births with valid maternal age and birth weight and nonmissing values for maternal race/ethnicity, education, birth order, infant sex, and gestational age.",
+      "model": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_calls": 2,
+      "steps": [
+        {
+          "name": "describe_columns",
+          "ok": true
+        },
+        {
+          "name": "query_sql",
+          "ok": true,
+          "row_match": false
+        }
+      ],
+      "sql_attempts": 1,
+      "sql_successes": 1,
+      "answer_values_present": false,
+      "numeric_screen_pass": false,
+      "requests": 3,
+      "seconds": 5.013,
+      "input_tokens": 2975,
+      "output_tokens": 504
+    },
+    {
+      "id": "valid-gestational-cohort",
+      "question": "How many births were in the valid gestational-age sensitivity cohort?",
+      "expected": {
+        "births": 3413512
+      },
+      "answer": "The valid gestational-age sensitivity cohort included **3,505,020 births**.",
+      "model": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_calls": 2,
+      "steps": [
+        {
+          "name": "describe_columns",
+          "ok": true
+        },
+        {
+          "name": "query_sql",
+          "ok": true,
+          "row_match": false
+        }
+      ],
+      "sql_attempts": 1,
+      "sql_successes": 1,
+      "answer_values_present": false,
+      "numeric_screen_pass": false,
+      "requests": 3,
+      "seconds": 2.557,
+      "input_tokens": 2792,
+      "output_tokens": 186
+    }
+  ]
+}

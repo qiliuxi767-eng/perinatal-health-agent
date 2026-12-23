@@ -1,86 +1,83 @@
-# Perinatal Health Data Analysis Agent
+# Perinatal Atlas
 
-## Overview
+A Python agent that answers questions about **3,619,990 U.S. live births** in the
+2025 NCHS Natality public-use file. It uses OpenAI function calling to look up
+study definitions and query a local DuckDB table.
 
-This project is a minimal agent for answering descriptive questions about 2025
-NCHS Natality live-birth records. It uses:
+**Which births belong in the denominator?** There were 3,510,063 singleton births,
+but only 3,506,671 met the age and weight criteria for the low birth weight analysis.
+The first version used the narrower cohort even when asked for all singletons.
 
-- Python and DuckDB
-- OpenAI Responses API Function Calling
-- A custom, bounded Agent Loop
-- SQLGlot and local execution guards
-- Saved R/DuckDB reference answers from the existing BST260 project
+[Evaluation and failure analysis](docs/evaluation.md) · [Results CSV](results/evaluation_summary.csv) · [Run locally](#setup)
 
-The agent does not download or copy the Natality data. It reads the 12 existing
-monthly Parquet partitions on the local machine and returns only aggregate
-statistics.
+## Evaluation at a glance
 
-Example questions:
+| Recorded run | Legacy numerical match | V2 answer text screen | Strict composite | Successful SQL attempts |
+|---|---:|---:|---:|---:|
+| [V1 benchmark](results/v1_benchmark.json) | 7/10 | — | — | 10/11 |
+| [V2 benchmark](results/v2_benchmark.json) | 10/10 | 10/10 | 2/10 | 10/12 |
+| [V2 held-out](results/v2_heldout.json) | — | 5/5 | 0/5 | 6/6 |
 
-- How many singleton live births were recorded in 2025?
-- What was the prevalence of low birth weight among singleton births?
-- Which maternal age group had the highest low birth weight prevalence?
+V2 introduced five nested cohort definitions and revised instructions after reviewing
+the baseline failures. All three discrepant counts matched on the second run.
+The strict check also requires exact result fields and values, so SQL aliases
+and rounding affect the score. Manual review found a separate issue in Q3:
+the reported prevalence matched even though the SQL omitted a required age filter.
+These small, single-run evaluations measure specific behaviors rather than overall accuracy.
 
-## Architecture
+## Local interface
+
+Reference Mode lets you inspect ten saved examples and their reference SQL without
+an API key or data download. Live Agent sends a new question to the model and
+displays its answer, tool calls and aggregate results.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark.png">
+  <img src="docs/screenshots/light.png" width="780" alt="Reference Mode showing 242,848 low birth weight cases among 3,506,671 eligible births">
+</picture>
+
+[View the expanded reference SQL](docs/screenshots/dark.png)
+
+## How it works
 
 ```mermaid
-flowchart LR
-    U[User question] --> A[Agent Loop]
-    A --> M[OpenAI Responses API]
-    M -->|function_call| A
-    A --> D[describe_columns]
-    A --> Q[query_sql]
-    D -->|variable and cohort metadata| M
-    Q -->|validated aggregate JSON| M
-    Q --> DB[Restricted in-memory DuckDB]
-    DB --> P[Local Parquet partitions]
-    M --> R[Final natural-language answer]
+flowchart TD
+    A[Research question] --> B[Python agent loop]
+    B --> C[OpenAI Responses API]
+    C --> D{Next action}
+    D -->|describe_columns| E[Cohort and variable definitions]
+    E --> B
+    D -->|query_sql| F[SQLGlot validation]
+    F -->|Rejected| G[Error feedback]
+    G --> B
+    F -->|Accepted| H[Local DuckDB]
+    H -->|Aggregate output| B
+    D -->|Answer| I[Streamlit or CLI]
 ```
 
-The model receives tool schemas and function outputs; it does not receive a
-database connection or file-system path. The local Python loop dispatches
-`describe_columns` and `query_sql`, then sends tool outputs back to the model.
+The [agent](src/agent.py) limits tool rounds and routes requests to two
+[tools](src/tools.py). The evaluator passes only the question to the agent.
+Reference SQL and expected values stay in the evaluation code.
 
-No LangChain, LangGraph, RAG, fine-tuning, or multi-agent framework is used.
+## Data and cohorts
 
-## Data and Analytic Cohort
+Prepare the [NCHS 2025 Natality data](https://www.cdc.gov/nchs/data_access/vitalstatsonline.htm)
+as 12 monthly Parquet files in one directory. Use the column names below.
+The [database loader](src/database.py) reads every `*.parquet` file directly in
+that directory. Keep unrelated partitions outside it.
 
-The local dataset contains 3,619,990 2025 live-birth records in 12 monthly
-Parquet partitions.
+| Cohort | Additional criteria inherited by later cohorts | Births |
+|---|---|---:|
+| C0 | All live births | 3,619,990 |
+| C1 | Singleton (`DPLURAL = 1`) | 3,510,063 |
+| C2 | Maternal age (`MAGER`) 12–50 and birth weight (`DBWT`) 227–8,165 g | 3,506,671 |
+| C3 | `MRACEHISP` 1–7, `MEDUC` 1–8, `F_MEDUC = 1`, `LBO_REC` 1–8 and `SEX` M or F | 3,414,673 |
+| C4 | Obstetric gestational age (`OEGest_Comb`) 17–47 weeks | 3,413,512 |
 
-The primary descriptive low birth weight cohort is:
-
-- Singleton birth: `DPLURAL = '1'`
-- Usable maternal age: `MAGER` from 12 through 50
-- Usable birth weight: `DBWT` from 227 through 8,165 grams
-- Low birth weight: `DBWT < 2500` grams
-
-The primary descriptive cohort contains 3,506,671 births. There are 242,848
-low birth weight births, for a prevalence of 6.925%.
-
-The complete-case regression cohort is narrower and requires:
-
-- Race/Hispanic origin `MRACEHISP` from 1 through 7
-- Education `MEDUC` from 1 through 8
-- Education reporting flag `F_MEDUC = '1'`
-- Live birth order `LBO_REC` from 1 through 8
-- Infant sex `SEX = 'M'` or `SEX = 'F'`
-
-This complete-case cohort is not used as the prevalence denominator.
-Gestational-age sensitivity cohorts are also not mixed into prevalence
-questions.
-
-Age groups are:
-
-- Under 20
-- 20-24
-- 25-29
-- 30-34
-- 35-39
-- 40+
-
-Reference cohort counts and results were checked against the existing
-BST260 R scripts and aggregate CSV files.
+Low birth weight means **under 2,500 g**. Exactly 2,500 g is excluded from the
+case count. Weight code 9999 means not stated. C2 is the prevalence denominator,
+C3 the complete-case regression cohort and C4 the sensitivity cohort.
+Age groups are under 20, 20–24, 25–29, 30–34, 35–39 and 40+.
 
 ## Setup
 
@@ -108,6 +105,7 @@ After installing the dependencies, run this command from the project root.
 Switch to **Live Agent** to edit the selected question. **Run analysis** uses
 API credits and requires the configuration in step 2. Questions, SQL and
 aggregate tool outputs are sent to OpenAI. Do not enter personal information.
+Live answers use Streamlit's Markdown renderer with unsafe HTML disabled.
 
 ### 2. Configure local environment variables
 
@@ -130,12 +128,12 @@ The key should come from an OpenAI Platform account with available API credits.
 
 ### 3. Run offline tests
 
-The tests require the local Parquet directory. This command does not call
+Seven evaluator tests run without data. Ten more require the local Parquet directory. This command does not call
 OpenAI:
 
 ```bash
-NATALITY_PARQUET_DIR=/absolute/path/to/natality_2025_parquet \
-.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python -c \
+  'from dotenv import load_dotenv; load_dotenv(".env"); import unittest; r=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.discover("tests")); raise SystemExit(not r.wasSuccessful())'
 ```
 
 ### 4. Run offline evaluation
@@ -162,141 +160,43 @@ The model name defaults to `gpt-6-luna`. It can be overridden in `.env` with:
 OPENAI_MODEL=an_available_responses_api_model
 ```
 
-## Agent Loop
+## Reproduce the live evaluation
 
-`run_agent()` in `src/agent.py`:
+The [benchmark](questions/test_cases.json) and [held-out questions](questions/heldout_cases.json)
+are separate. The offline script above runs prewritten SQL. Live evaluation uses
+model-generated queries and can produce different results on subsequent runs.
 
-1. Adds the user question to `input_items`.
-2. Calls `client.responses.create(...)` with the Instructions and tool schemas.
-3. Reads typed Items in `response.output`.
-4. Executes at most six local function calls.
-5. Appends `function_call_output` Items with the matching `call_id`.
-6. Sends the updated input list back to the model.
-7. Stops with a final answer or an explicit tool-call-limit message.
+Preflight either suite without making API calls:
 
-SQL execution errors are returned as short, cleaned text. The loop allows a
-bounded number of remaining tool steps for retry, but it is not an infinite
-Self-correction loop.
-
-## Tool 1: describe_columns
-
-`describe_columns()` returns metadata for nine allowed variables:
-
-- `DPLURAL`
-- `MAGER`
-- `DBWT`
-- `MRACEHISP`
-- `MEDUC`
-- `F_MEDUC`
-- `LBO_REC`
-- `SEX`
-- `OEGest_Comb`
-
-It includes actual Parquet storage types, valid ranges, special codes,
-descriptive meanings, and the primary prevalence cohort definition.
-
-This tool does not query records or return a file path.
-
-## Tool 2: query_sql
-
-`query_sql()` is a restricted local execution tool:
-
-- Parses SQL with SQLGlot before DuckDB execution.
-- Allows only one aggregate `SELECT`.
-- Allows only the in-memory `births` table.
-- Allows only the nine variable names.
-- Rejects `SELECT *`, joins, subqueries, CTEs, DML/DDL, semicolon chains,
-  individual-record output, unknown columns, and unknown functions.
-- Replaces the SQL limit with a maximum of 100 rows.
-- Suppresses grouped rows with count-like values below `k=20`.
-- Returns cleaned errors that are suitable for bounded Agent retry.
-
-DuckDB loads only the nine allowed columns into an in-memory table. The
-external-access setting is disabled after loading, preventing SQL from reading
-arbitrary local files or remote file sources.
-
-## Data Privacy and Safety
-
-This project is designed for local, aggregate-only analysis:
-
-- Original individual records remain on the local filesystem.
-- The model does not receive individual rows or file paths.
-- The model cannot receive a DuckDB connection.
-- The database table contains only nine permitted columns.
-- External file access is disabled in DuckDB.
-- SQL is checked structurally and executed in a read-only in-memory table.
-- Output limits and grouped small-sample suppression are enforced locally.
-
-These controls reduce accidental and malicious data access. They are not
-differential privacy. Repeated overlapping queries could still reveal
-information, and a threshold of 20 is an application-specific suppression
-rule rather than a formal privacy guarantee.
-
-## Evaluation
-
-The offline evaluation script currently measures tool behavior against the
-saved BST260 reference answers:
-
-- Numeric Accuracy
-- SQL Execution Success Rate
-- Error Recovery Success
-
-An actual run in this project produced:
-
-| Metric | Result |
-|---|---:|
-| Numeric Accuracy | 1.0 |
-| SQL Execution Success Rate | 1.0 |
-| Error Recovery Success | 1.0 |
-
-These numbers describe direct tool execution and prewritten reference SQL.
-They do **not** measure real OpenAI model accuracy, natural-language answer
-quality, or the model's ability to generate a retry SQL.
-
-Ten test cases are in `questions/test_cases.json`. The saved run is in
-`questions/evaluation_results.json`. The complete offline unit suite is
-currently 11 tests.
-
-## Limitations
-
-- `gpt-6-luna` availability could not be confirmed with live API calls because
-  the tested account reported no remaining API credits.
-- Live model Function Calling is implemented but not included in a verified
-  API evaluation.
-- The SQL tool intentionally excludes CTEs, joins, subqueries, window
-  functions, and most functions.
-- The tool does not perform survey weighting; NCHS Natality is not NHANES.
-- Observational associations are not interpreted as causal effects.
-- The 20-row suppression threshold is not a complete privacy method.
-- The project does not model confidence intervals or odds ratios unless those
-  statistics are added and independently verified.
-
-## Repository Structure
-
-```text
-perinatal-health-agent/
-├── README.md
-├── requirements.txt
-├── .gitignore
-├── .env.example
-├── src/
-│   ├── agent.py
-│   ├── database.py
-│   └── tools.py
-├── tests/
-│   ├── test_agent.py
-│   └── test_tools.py
-└── questions/
-    ├── test_cases.json
-    ├── evaluate.py
-    └── evaluation_results.json
+```bash
+.venv/bin/python evaluate_live.py --suite benchmark
+.venv/bin/python evaluate_live.py --suite heldout
 ```
 
-## Future Work
+After confirming model access and available credits, run the original
+benchmark and held-out set as separate paid evaluations:
 
-- Extend testing to 10-15 questions and add live model evaluation.
-- Add real error-recovery trace logging.
-- Add explicit denominator and missing-value self-checks.
-- Improve SQL validation coverage without allowing arbitrary execution.
-- Add a CLI or a small web interface only after the core loop is stable.
-- Revisit Git author identity before the first public push.
+```bash
+.venv/bin/python evaluate_live.py --live --suite benchmark
+.venv/bin/python evaluate_live.py --live --suite heldout
+```
+
+Each completed question is saved immediately to a timestamped JSON report in
+`~/perinatal-evaluations/`. The report records the original question,
+expected/generated answer, actual model, every generated SQL attempt, tool
+sequence, sanitized errors, aggregate query results, request/token counts, and
+latency. Reports use owner-only file permissions. SDK retries are disabled;
+a request failure stops the run, preserving completed cases.
+
+## Data access and limitations
+
+DuckDB loads nine columns locally and disables external access after loading.
+SQLGlot checks query structure, tables, columns and functions. The tool caps results
+at 100 rows and suppresses groups with recognized count fields below 20. These
+heuristics do not guarantee privacy, especially across overlapping queries.
+Live use sends prompts, generated SQL and tool outputs to OpenAI. Keep credentials
+and individual records out of prompts and version control.
+
+This research prototype supports descriptive analyses. Review the SQL and
+cohort definitions before interpreting a result. The agent does not establish
+causal effects or provide clinical decisions.

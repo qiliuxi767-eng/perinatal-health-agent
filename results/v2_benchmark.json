@@ -1,0 +1,681 @@
+{
+  "summary": {
+    "suite": "benchmark",
+    "model_name": "gpt-6-luna",
+    "planned_questions": 10,
+    "attempted_questions": 10,
+    "numerical_match_rate": 1.0,
+    "numerical_match_definition": "Legacy V1 screen for benchmark; structured answer-and-row match for heldout. Neither verifies SQL semantics.",
+    "legacy_numeric_screen_rate": 1.0,
+    "strict_numeric_match_rate": 0.2,
+    "sql_execution_success_rate_per_attempt": 0.8333333333333334,
+    "question_level_sql_success_rate": 1.0,
+    "error_recovery_rate": 1.0,
+    "failed_sql_attempts": 2,
+    "recovered_sql_attempts": 2,
+    "average_latency_seconds": 3.482,
+    "average_tool_calls": 2.1,
+    "total_tool_calls": 21,
+    "total_api_requests": 31,
+    "total_input_tokens": 48687,
+    "total_output_tokens": 2156,
+    "manual_review_required": true
+  },
+  "run_error": null,
+  "cases": [
+    {
+      "question_id": "all-live-births",
+      "original_question": "How many live births were recorded in 2025?",
+      "expected_answer": {
+        "births": 3619990
+      },
+      "generated_answer": "3,619,990 live births were recorded in 2025.",
+      "model_name": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_call_sequence": [
+        {
+          "tool": "query_sql",
+          "status": "succeeded",
+          "sql_attempt_index": 0
+        }
+      ],
+      "sql_attempts": [
+        {
+          "generated_sql": "SELECT COUNT(*) AS live_births FROM births",
+          "execution_status": "succeeded",
+          "sanitized_error": null,
+          "aggregate_query_result": {
+            "columns": [
+              "live_births"
+            ],
+            "rows": [
+              [
+                3619990
+              ]
+            ],
+            "suppressed_small_groups": 0
+          }
+        }
+      ],
+      "sql_execution_success": true,
+      "sql_failed_attempts": 0,
+      "sql_recovered_attempts": 0,
+      "legacy_answer_match": true,
+      "legacy_aggregate_row_match": true,
+      "legacy_numeric_screen_pass": true,
+      "strict_answer_match": true,
+      "strict_aggregate_match": false,
+      "strict_numeric_match": false,
+      "final_numerical_match": true,
+      "manual_review_required": true,
+      "manual_review_reason": "Numeric checks cannot establish that the generated SQL used the intended cohort or statistic. Review the SQL and interpretation.",
+      "number_of_tool_calls": 1,
+      "number_of_api_requests": 2,
+      "input_tokens": 1152,
+      "output_tokens": 44,
+      "latency_seconds": 2.437
+    },
+    {
+      "question_id": "singleton-live-births",
+      "original_question": "How many singleton live births were recorded in 2025?",
+      "expected_answer": {
+        "births": 3510063
+      },
+      "generated_answer": "There were **3,510,063 singleton live births** recorded in 2025.",
+      "model_name": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_call_sequence": [
+        {
+          "tool": "describe_columns",
+          "status": "succeeded"
+        },
+        {
+          "tool": "query_sql",
+          "status": "succeeded",
+          "sql_attempt_index": 0
+        }
+      ],
+      "sql_attempts": [
+        {
+          "generated_sql": "SELECT COUNT(*) AS singleton_live_births FROM births WHERE TRY_CAST(DPLURAL AS INTEGER) = 1",
+          "execution_status": "succeeded",
+          "sanitized_error": null,
+          "aggregate_query_result": {
+            "columns": [
+              "singleton_live_births"
+            ],
+            "rows": [
+              [
+                3510063
+              ]
+            ],
+            "suppressed_small_groups": 0
+          }
+        }
+      ],
+      "sql_execution_success": true,
+      "sql_failed_attempts": 0,
+      "sql_recovered_attempts": 0,
+      "legacy_answer_match": true,
+      "legacy_aggregate_row_match": true,
+      "legacy_numeric_screen_pass": true,
+      "strict_answer_match": true,
+      "strict_aggregate_match": false,
+      "strict_numeric_match": false,
+      "final_numerical_match": true,
+      "manual_review_required": true,
+      "manual_review_reason": "Numeric checks cannot establish that the generated SQL used the intended cohort or statistic. Review the SQL and interpretation.",
+      "number_of_tool_calls": 2,
+      "number_of_api_requests": 3,
+      "input_tokens": 4594,
+      "output_tokens": 75,
+      "latency_seconds": 2.556
+    },
+    {
+      "question_id": "lbw-prevalence",
+      "original_question": "What was the prevalence of low birth weight among singleton births?",
+      "expected_answer": {
+        "total_births": 3506671,
+        "lbw_births": 242848,
+        "lbw_percentage": 6.925
+      },
+      "generated_answer": "Low birth weight prevalence among singleton births was **6.93%**: 242,848 births under 2,500 g out of 3,506,671 singleton births with valid birth weight.",
+      "model_name": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_call_sequence": [
+        {
+          "tool": "describe_columns",
+          "status": "succeeded"
+        },
+        {
+          "tool": "query_sql",
+          "status": "failed",
+          "sql_attempt_index": 0
+        },
+        {
+          "tool": "query_sql",
+          "status": "failed",
+          "sql_attempt_index": 1
+        },
+        {
+          "tool": "query_sql",
+          "status": "succeeded",
+          "sql_attempt_index": 2
+        }
+      ],
+      "sql_attempts": [
+        {
+          "generated_sql": "SELECT COUNT(*) FILTER (WHERE TRY_CAST(DBWT AS INTEGER) < 2500) AS low_birth_weight_births, COUNT(*) FILTER (WHERE TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165) AS eligible_births_with_valid_weight, 100.0 * COUNT(*) FILTER (WHERE TRY_CAST(DBWT AS INTEGER) < 2500) / NULLIF(COUNT(*) FILTER (WHERE TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165), 0) AS prevalence_percent FROM births WHERE TRY_CAST(DPLURAL AS INTEGER) = 1;",
+          "execution_status": "failed",
+          "sanitized_error": "Only one SQL statement is allowed.",
+          "aggregate_query_result": null
+        },
+        {
+          "generated_sql": "SELECT COUNT(*) FILTER (WHERE TRY_CAST(DBWT AS INTEGER) < 2500) AS low_birth_weight_births, COUNT(*) FILTER (WHERE TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165) AS eligible_births_with_valid_weight, 100.0 * COUNT(*) FILTER (WHERE TRY_CAST(DBWT AS INTEGER) < 2500) / NULLIF(COUNT(*) FILTER (WHERE TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165), 0) AS prevalence_percent FROM births WHERE TRY_CAST(DPLURAL AS INTEGER) = 1",
+          "execution_status": "failed",
+          "sanitized_error": "Function 'NULLIF' is not allowed.",
+          "aggregate_query_result": null
+        },
+        {
+          "generated_sql": "SELECT SUM(CASE WHEN TRY_CAST(DBWT AS INTEGER) < 2500 THEN 1 ELSE 0 END) AS low_birth_weight_births, SUM(CASE WHEN TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165 THEN 1 ELSE 0 END) AS eligible_births_with_valid_weight, 100.0 * SUM(CASE WHEN TRY_CAST(DBWT AS INTEGER) < 2500 THEN 1 ELSE 0 END) / SUM(CASE WHEN TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165 THEN 1 ELSE 0 END) AS prevalence_percent FROM births WHERE TRY_CAST(DPLURAL AS INTEGER) = 1",
+          "execution_status": "succeeded",
+          "sanitized_error": null,
+          "aggregate_query_result": {
+            "columns": [
+              "low_birth_weight_births",
+              "eligible_births_with_valid_weight",
+              "prevalence_percent"
+            ],
+            "rows": [
+              [
+                242848,
+                3506671,
+                6.925314636018036
+              ]
+            ],
+            "suppressed_small_groups": 0
+          }
+        }
+      ],
+      "sql_execution_success": true,
+      "sql_failed_attempts": 2,
+      "sql_recovered_attempts": 2,
+      "legacy_answer_match": true,
+      "legacy_aggregate_row_match": true,
+      "legacy_numeric_screen_pass": true,
+      "strict_answer_match": true,
+      "strict_aggregate_match": false,
+      "strict_numeric_match": false,
+      "final_numerical_match": true,
+      "manual_review_required": true,
+      "manual_review_reason": "Numeric checks cannot establish that the generated SQL used the intended cohort or statistic. Review the SQL and interpretation.",
+      "number_of_tool_calls": 4,
+      "number_of_api_requests": 5,
+      "input_tokens": 9617,
+      "output_tokens": 542,
+      "latency_seconds": 6.02
+    },
+    {
+      "question_id": "highest-lbw-prevalence",
+      "original_question": "Which maternal age group had the highest low birth weight prevalence?",
+      "expected_answer": {
+        "age_group": "Under 20",
+        "lbw_percentage": 10.286
+      },
+      "generated_answer": "**Under 20** had the highest low birth weight prevalence: **10.29%** (12,896 of 125,377 eligible singleton births).",
+      "model_name": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_call_sequence": [
+        {
+          "tool": "describe_columns",
+          "status": "succeeded"
+        },
+        {
+          "tool": "query_sql",
+          "status": "succeeded",
+          "sql_attempt_index": 0
+        }
+      ],
+      "sql_attempts": [
+        {
+          "generated_sql": "SELECT CASE WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 19 THEN 'Under 20' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 20 AND 24 THEN '20-24' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 25 AND 29 THEN '25-29' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 30 AND 34 THEN '30-34' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 35 AND 39 THEN '35-39' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 40 AND 50 THEN '40+' END AS maternal_age_group, COUNT(*) AS eligible_births, SUM(CASE WHEN TRY_CAST(DBWT AS INTEGER) < 2500 THEN 1 ELSE 0 END) AS low_birth_weight_births, 100.0 * SUM(CASE WHEN TRY_CAST(DBWT AS INTEGER) < 2500 THEN 1 ELSE 0 END) / COUNT(*) AS prevalence_percent FROM births WHERE TRY_CAST(DPLURAL AS INTEGER) = 1 AND TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 50 AND TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165 GROUP BY maternal_age_group ORDER BY prevalence_percent DESC",
+          "execution_status": "succeeded",
+          "sanitized_error": null,
+          "aggregate_query_result": {
+            "columns": [
+              "maternal_age_group",
+              "eligible_births",
+              "low_birth_weight_births",
+              "prevalence_percent"
+            ],
+            "rows": [
+              [
+                "Under 20",
+                125377,
+                12896,
+                10.285778093270695
+              ],
+              [
+                "40+",
+                149403,
+                14009,
+                9.376652409924834
+              ],
+              [
+                "20-24",
+                573517,
+                43280,
+                7.546419722519123
+              ],
+              [
+                "35-39",
+                619497,
+                44275,
+                7.146927265184496
+              ],
+              [
+                "25-29",
+                960666,
+                60581,
+                6.306145944584278
+              ],
+              [
+                "30-34",
+                1078211,
+                67807,
+                6.288843278356462
+              ]
+            ],
+            "suppressed_small_groups": 0
+          }
+        }
+      ],
+      "sql_execution_success": true,
+      "sql_failed_attempts": 0,
+      "sql_recovered_attempts": 0,
+      "legacy_answer_match": true,
+      "legacy_aggregate_row_match": true,
+      "legacy_numeric_screen_pass": true,
+      "strict_answer_match": true,
+      "strict_aggregate_match": false,
+      "strict_numeric_match": false,
+      "final_numerical_match": true,
+      "manual_review_required": true,
+      "manual_review_reason": "Numeric checks cannot establish that the generated SQL used the intended cohort or statistic. Review the SQL and interpretation.",
+      "number_of_tool_calls": 2,
+      "number_of_api_requests": 3,
+      "input_tokens": 5014,
+      "output_tokens": 365,
+      "latency_seconds": 4.216
+    },
+    {
+      "question_id": "largest-lbw-case-count",
+      "original_question": "Which maternal age group had the largest number of low birth weight births?",
+      "expected_answer": {
+        "age_group": "30-34",
+        "lbw_births": 67807
+      },
+      "generated_answer": "The **30–34** maternal age group had the largest number of low birth weight births: **67,807**. This count is among singleton births with valid maternal age and birth weight.",
+      "model_name": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_call_sequence": [
+        {
+          "tool": "describe_columns",
+          "status": "succeeded"
+        },
+        {
+          "tool": "query_sql",
+          "status": "succeeded",
+          "sql_attempt_index": 0
+        }
+      ],
+      "sql_attempts": [
+        {
+          "generated_sql": "SELECT CASE WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 19 THEN 'Under 20' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 20 AND 24 THEN '20-24' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 25 AND 29 THEN '25-29' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 30 AND 34 THEN '30-34' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 35 AND 39 THEN '35-39' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 40 AND 50 THEN '40+' END AS maternal_age_group, COUNT(*) AS low_birth_weight_births FROM births WHERE TRY_CAST(DPLURAL AS INTEGER) = 1 AND TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 50 AND TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165 AND TRY_CAST(DBWT AS INTEGER) < 2500 GROUP BY maternal_age_group ORDER BY low_birth_weight_births DESC",
+          "execution_status": "succeeded",
+          "sanitized_error": null,
+          "aggregate_query_result": {
+            "columns": [
+              "maternal_age_group",
+              "low_birth_weight_births"
+            ],
+            "rows": [
+              [
+                "30-34",
+                67807
+              ],
+              [
+                "25-29",
+                60581
+              ],
+              [
+                "35-39",
+                44275
+              ],
+              [
+                "20-24",
+                43280
+              ],
+              [
+                "40+",
+                14009
+              ],
+              [
+                "Under 20",
+                12896
+              ]
+            ],
+            "suppressed_small_groups": 0
+          }
+        }
+      ],
+      "sql_execution_success": true,
+      "sql_failed_attempts": 0,
+      "sql_recovered_attempts": 0,
+      "legacy_answer_match": true,
+      "legacy_aggregate_row_match": true,
+      "legacy_numeric_screen_pass": true,
+      "strict_answer_match": true,
+      "strict_aggregate_match": false,
+      "strict_numeric_match": false,
+      "final_numerical_match": true,
+      "manual_review_required": true,
+      "manual_review_reason": "Numeric checks cannot establish that the generated SQL used the intended cohort or statistic. Review the SQL and interpretation.",
+      "number_of_tool_calls": 2,
+      "number_of_api_requests": 3,
+      "input_tokens": 5076,
+      "output_tokens": 504,
+      "latency_seconds": 4.589
+    },
+    {
+      "question_id": "singleton-missing-weight",
+      "original_question": "How many singleton births had DBWT=9999, not stated?",
+      "expected_answer": {
+        "births": 3392
+      },
+      "generated_answer": "3,392 singleton births had DBWT=9999 (not stated).",
+      "model_name": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_call_sequence": [
+        {
+          "tool": "describe_columns",
+          "status": "succeeded"
+        },
+        {
+          "tool": "query_sql",
+          "status": "succeeded",
+          "sql_attempt_index": 0
+        }
+      ],
+      "sql_attempts": [
+        {
+          "generated_sql": "SELECT COUNT(*) AS singleton_births_dbwt_not_stated FROM births WHERE DPLURAL = '1' AND TRY_CAST(DBWT AS INTEGER) = 9999",
+          "execution_status": "succeeded",
+          "sanitized_error": null,
+          "aggregate_query_result": {
+            "columns": [
+              "singleton_births_dbwt_not_stated"
+            ],
+            "rows": [
+              [
+                3392
+              ]
+            ],
+            "suppressed_small_groups": 0
+          }
+        }
+      ],
+      "sql_execution_success": true,
+      "sql_failed_attempts": 0,
+      "sql_recovered_attempts": 0,
+      "legacy_answer_match": true,
+      "legacy_aggregate_row_match": true,
+      "legacy_numeric_screen_pass": true,
+      "strict_answer_match": true,
+      "strict_aggregate_match": false,
+      "strict_numeric_match": false,
+      "final_numerical_match": true,
+      "manual_review_required": true,
+      "manual_review_reason": "Numeric checks cannot establish that the generated SQL used the intended cohort or statistic. Review the SQL and interpretation.",
+      "number_of_tool_calls": 2,
+      "number_of_api_requests": 3,
+      "input_tokens": 4615,
+      "output_tokens": 84,
+      "latency_seconds": 2.574
+    },
+    {
+      "question_id": "under20-missing-weight",
+      "original_question": "How many singleton births under age 20 had missing birth weight?",
+      "expected_answer": {
+        "births": 90
+      },
+      "generated_answer": "90 singleton births to mothers under age 20 had birth weight recorded as missing (DBWT=9999).",
+      "model_name": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_call_sequence": [
+        {
+          "tool": "describe_columns",
+          "status": "succeeded"
+        },
+        {
+          "tool": "query_sql",
+          "status": "succeeded",
+          "sql_attempt_index": 0
+        }
+      ],
+      "sql_attempts": [
+        {
+          "generated_sql": "SELECT COUNT(*) AS singleton_births_under_20_with_missing_birth_weight\nFROM births\nWHERE TRY_CAST(DPLURAL AS INTEGER) = 1\n  AND TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 19\n  AND TRY_CAST(DBWT AS INTEGER) = 9999",
+          "execution_status": "succeeded",
+          "sanitized_error": null,
+          "aggregate_query_result": {
+            "columns": [
+              "singleton_births_under_20_with_missing_birth_weight"
+            ],
+            "rows": [
+              [
+                90
+              ]
+            ],
+            "suppressed_small_groups": 0
+          }
+        }
+      ],
+      "sql_execution_success": true,
+      "sql_failed_attempts": 0,
+      "sql_recovered_attempts": 0,
+      "legacy_answer_match": true,
+      "legacy_aggregate_row_match": true,
+      "legacy_numeric_screen_pass": true,
+      "strict_answer_match": true,
+      "strict_aggregate_match": false,
+      "strict_numeric_match": false,
+      "final_numerical_match": true,
+      "manual_review_required": true,
+      "manual_review_reason": "Numeric checks cannot establish that the generated SQL used the intended cohort or statistic. Review the SQL and interpretation.",
+      "number_of_tool_calls": 2,
+      "number_of_api_requests": 3,
+      "input_tokens": 4639,
+      "output_tokens": 117,
+      "latency_seconds": 5.143
+    },
+    {
+      "question_id": "birth-weight-exactly-2500",
+      "original_question": "How many singleton births weighed exactly 2500 grams?",
+      "expected_answer": {
+        "births": 3694
+      },
+      "generated_answer": "There were **3,694 singleton births** weighing exactly 2,500 grams.",
+      "model_name": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_call_sequence": [
+        {
+          "tool": "describe_columns",
+          "status": "succeeded"
+        },
+        {
+          "tool": "query_sql",
+          "status": "succeeded",
+          "sql_attempt_index": 0
+        }
+      ],
+      "sql_attempts": [
+        {
+          "generated_sql": "SELECT COUNT(*) AS singleton_births_exactly_2500g FROM births WHERE DPLURAL = '1' AND TRY_CAST(DBWT AS INTEGER) = 2500",
+          "execution_status": "succeeded",
+          "sanitized_error": null,
+          "aggregate_query_result": {
+            "columns": [
+              "singleton_births_exactly_2500g"
+            ],
+            "rows": [
+              [
+                3694
+              ]
+            ],
+            "suppressed_small_groups": 0
+          }
+        }
+      ],
+      "sql_execution_success": true,
+      "sql_failed_attempts": 0,
+      "sql_recovered_attempts": 0,
+      "legacy_answer_match": true,
+      "legacy_aggregate_row_match": true,
+      "legacy_numeric_screen_pass": true,
+      "strict_answer_match": true,
+      "strict_aggregate_match": false,
+      "strict_numeric_match": false,
+      "final_numerical_match": true,
+      "manual_review_required": true,
+      "manual_review_reason": "Numeric checks cannot establish that the generated SQL used the intended cohort or statistic. Review the SQL and interpretation.",
+      "number_of_tool_calls": 2,
+      "number_of_api_requests": 3,
+      "input_tokens": 4608,
+      "output_tokens": 87,
+      "latency_seconds": 2.102
+    },
+    {
+      "question_id": "complete-regression-cohort",
+      "original_question": "How many births were in the complete-case regression cohort?",
+      "expected_answer": {
+        "births": 3414673
+      },
+      "generated_answer": "The complete-case regression cohort included **3,414,673 births**.",
+      "model_name": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_call_sequence": [
+        {
+          "tool": "describe_columns",
+          "status": "succeeded"
+        },
+        {
+          "tool": "query_sql",
+          "status": "succeeded",
+          "sql_attempt_index": 0
+        }
+      ],
+      "sql_attempts": [
+        {
+          "generated_sql": "SELECT COUNT(*) AS births FROM births WHERE DPLURAL = '1' AND TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 50 AND TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165 AND TRY_CAST(MRACEHISP AS INTEGER) BETWEEN 1 AND 7 AND TRY_CAST(MEDUC AS INTEGER) BETWEEN 1 AND 8 AND F_MEDUC = '1' AND TRY_CAST(LBO_REC AS INTEGER) BETWEEN 1 AND 8 AND SEX IN ('M', 'F')",
+          "execution_status": "succeeded",
+          "sanitized_error": null,
+          "aggregate_query_result": {
+            "columns": [
+              "births"
+            ],
+            "rows": [
+              [
+                3414673
+              ]
+            ],
+            "suppressed_small_groups": 0
+          }
+        }
+      ],
+      "sql_execution_success": true,
+      "sql_failed_attempts": 0,
+      "sql_recovered_attempts": 0,
+      "legacy_answer_match": true,
+      "legacy_aggregate_row_match": true,
+      "legacy_numeric_screen_pass": true,
+      "strict_answer_match": true,
+      "strict_aggregate_match": true,
+      "strict_numeric_match": true,
+      "final_numerical_match": true,
+      "manual_review_required": true,
+      "manual_review_reason": "Numeric checks cannot establish that the generated SQL used the intended cohort or statistic. Review the SQL and interpretation.",
+      "number_of_tool_calls": 2,
+      "number_of_api_requests": 3,
+      "input_tokens": 4675,
+      "output_tokens": 158,
+      "latency_seconds": 2.321
+    },
+    {
+      "question_id": "valid-gestational-cohort",
+      "original_question": "How many births were in the valid gestational-age sensitivity cohort?",
+      "expected_answer": {
+        "births": 3413512
+      },
+      "generated_answer": "The valid gestational-age sensitivity cohort (C4) contained **3,413,512 births**.",
+      "model_name": "gpt-6-luna",
+      "error": null,
+      "stopped": false,
+      "tool_call_sequence": [
+        {
+          "tool": "describe_columns",
+          "status": "succeeded"
+        },
+        {
+          "tool": "query_sql",
+          "status": "succeeded",
+          "sql_attempt_index": 0
+        }
+      ],
+      "sql_attempts": [
+        {
+          "generated_sql": "SELECT COUNT(*) AS births FROM births WHERE DPLURAL = '1' AND TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 50 AND TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165 AND TRY_CAST(MRACEHISP AS INTEGER) BETWEEN 1 AND 7 AND TRY_CAST(MEDUC AS INTEGER) BETWEEN 1 AND 8 AND F_MEDUC = '1' AND TRY_CAST(LBO_REC AS INTEGER) BETWEEN 1 AND 8 AND SEX IN ('M','F') AND TRY_CAST(OEGest_Comb AS INTEGER) BETWEEN 17 AND 47",
+          "execution_status": "succeeded",
+          "sanitized_error": null,
+          "aggregate_query_result": {
+            "columns": [
+              "births"
+            ],
+            "rows": [
+              [
+                3413512
+              ]
+            ],
+            "suppressed_small_groups": 0
+          }
+        }
+      ],
+      "sql_execution_success": true,
+      "sql_failed_attempts": 0,
+      "sql_recovered_attempts": 0,
+      "legacy_answer_match": true,
+      "legacy_aggregate_row_match": true,
+      "legacy_numeric_screen_pass": true,
+      "strict_answer_match": true,
+      "strict_aggregate_match": true,
+      "strict_numeric_match": true,
+      "final_numerical_match": true,
+      "manual_review_required": true,
+      "manual_review_reason": "Numeric checks cannot establish that the generated SQL used the intended cohort or statistic. Review the SQL and interpretation.",
+      "number_of_tool_calls": 2,
+      "number_of_api_requests": 3,
+      "input_tokens": 4697,
+      "output_tokens": 180,
+      "latency_seconds": 2.866
+    }
+  ]
+}

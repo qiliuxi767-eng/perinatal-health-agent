@@ -1,0 +1,64 @@
+[
+  {
+    "id": "hispanic-primary-cohort-lbw",
+    "question": "Among singleton births in the primary descriptive cohort to Hispanic mothers, what were the number of eligible births, the number of low birth weight births, and the low birth weight prevalence?",
+    "sql": "SELECT 'Hispanic' AS subgroup, COUNT(*) AS total_births, COUNT(*) FILTER (WHERE TRY_CAST(DBWT AS INTEGER) < 2500) AS lbw_births, ROUND(100.0 * AVG(CASE WHEN TRY_CAST(DBWT AS INTEGER) < 2500 THEN 1 ELSE 0 END), 3) AS lbw_percentage FROM births WHERE DPLURAL = '1' AND TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 50 AND TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165 AND TRY_CAST(MRACEHISP AS INTEGER) = 7",
+    "expected": {
+      "subgroup": "Hispanic",
+      "total_births": 953799,
+      "lbw_births": 63372,
+      "lbw_percentage": 6.644
+    }
+  },
+  {
+    "id": "singleton-unknown-maternal-education",
+    "question": "Among all singleton live births, how many records have maternal education coded as unknown (MEDUC=9)?",
+    "sql": "SELECT COUNT(*) AS births FROM births WHERE DPLURAL = '1' AND MEDUC = '9'",
+    "expected": {
+      "births": 60356
+    }
+  },
+  {
+    "id": "primary-cohort-excluded-from-complete-case",
+    "question": "How many births in the primary descriptive cohort are excluded when restricting the analysis to the complete-case regression cohort?",
+    "sql": "SELECT COUNT(*) AS births FROM births WHERE DPLURAL = '1' AND TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 50 AND TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165 AND NOT COALESCE(TRY_CAST(MRACEHISP AS INTEGER) BETWEEN 1 AND 7 AND TRY_CAST(MEDUC AS INTEGER) BETWEEN 1 AND 8 AND F_MEDUC = '1' AND TRY_CAST(LBO_REC AS INTEGER) BETWEEN 1 AND 8 AND SEX IN ('M', 'F'), FALSE)",
+    "expected": {
+      "births": 91998
+    }
+  },
+  {
+    "id": "strict-lbw-threshold-boundary",
+    "question": "Among singleton births with a reported birth weight in the valid range, how many weigh below 2,500 grams and how many weigh exactly 2,500 grams?",
+    "sql": "SELECT COUNT(*) FILTER (WHERE TRY_CAST(DBWT AS INTEGER) < 2500) AS lbw_births, COUNT(*) FILTER (WHERE TRY_CAST(DBWT AS INTEGER) = 2500) AS exactly_2500_births FROM births WHERE DPLURAL = '1' AND TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165",
+    "expected": {
+      "lbw_births": 242848,
+      "exactly_2500_births": 3694
+    }
+  },
+  {
+    "id": "prevalence-comparison-age-groups",
+    "question": "Within the primary descriptive cohort, compare low birth weight prevalence for mothers aged 20-24 and 25-29. Report both groups' denominators, case counts, and prevalence, and say which group has the higher prevalence.",
+    "sql": "SELECT CASE WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 20 AND 24 THEN '20-24' WHEN TRY_CAST(MAGER AS INTEGER) BETWEEN 25 AND 29 THEN '25-29' END AS age_group, COUNT(*) AS total_births, COUNT(*) FILTER (WHERE TRY_CAST(DBWT AS INTEGER) < 2500) AS lbw_births, ROUND(100.0 * AVG(CASE WHEN TRY_CAST(DBWT AS INTEGER) < 2500 THEN 1 ELSE 0 END), 3) AS lbw_percentage FROM births WHERE DPLURAL = '1' AND TRY_CAST(MAGER AS INTEGER) BETWEEN 12 AND 50 AND TRY_CAST(DBWT AS INTEGER) BETWEEN 227 AND 8165 AND TRY_CAST(MAGER AS INTEGER) BETWEEN 20 AND 29 GROUP BY age_group ORDER BY age_group",
+    "expected": {
+      "comparison": {
+        "group_column": "age_group",
+        "metric_column": "lbw_percentage",
+        "higher_group": "20-24",
+        "rows": [
+          {
+            "age_group": "20-24",
+            "total_births": 573517,
+            "lbw_births": 43280,
+            "lbw_percentage": 7.546
+          },
+          {
+            "age_group": "25-29",
+            "total_births": 960666,
+            "lbw_births": 60581,
+            "lbw_percentage": 6.306
+          }
+        ]
+      }
+    }
+  }
+]

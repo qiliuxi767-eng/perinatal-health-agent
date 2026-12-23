@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import unittest
@@ -55,13 +56,51 @@ class DatabaseAndToolTests(unittest.TestCase):
         self.assertEqual(len(columns), 9)
         self.assertEqual(columns["DBWT"]["special_codes"]["9999"], "Not stated")
         self.assertEqual(columns["MAGER"]["special_codes"]["50"], "50 years or older")
-        self.assertIn("DPLURAL = '1'", metadata["definitions"]["singleton"])
+        cohorts = {cohort["id"]: cohort for cohort in metadata["cohorts"]}
+        self.assertEqual(cohorts["C0"]["inherits"], None)
+        self.assertEqual(cohorts["C1"]["inherits"], "C0")
+        self.assertEqual(
+            cohorts["C1"]["additional_criteria"],
+            [{"column": "DPLURAL", "operator": "=", "value": "1"}],
+        )
+        self.assertEqual(cohorts["C2"]["inherits"], "C1")
+        self.assertEqual(cohorts["C3"]["inherits"], "C2")
+        c3_rules = {
+            rule["column"]: rule
+            for rule in cohorts["C3"]["additional_criteria"]
+        }
+        self.assertEqual(c3_rules["MRACEHISP"]["cast_to"], "INTEGER")
+        self.assertEqual(c3_rules["MEDUC"]["cast_to"], "INTEGER")
+        self.assertEqual(cohorts["C4"]["inherits"], "C3")
+        self.assertNotIn(
+            "OEGest_Comb",
+            {item["column"] for item in cohorts["C3"]["additional_criteria"]},
+        )
+        self.assertEqual(
+            cohorts["C4"]["additional_criteria"][0]["values"],
+            [17, 47],
+        )
+        self.assertEqual(
+            metadata["definitions"]["low_birth_weight"]["threshold"],
+            2500,
+        )
+        self.assertFalse(
+            metadata["definitions"]["low_birth_weight"][
+                "threshold_value_is_low_birth_weight"
+            ]
+        )
+        self.assertEqual(
+            [group["label"] for group in metadata["definitions"]["maternal_age_groups"]],
+            ["Under 20", "20-24", "25-29", "30-34", "35-39", "40+"],
+        )
 
         metadata["columns"][0]["meaning"] = "modified"
+        metadata["cohorts"][0]["name"] = "modified"
         self.assertEqual(
             describe_columns()["columns"][0]["meaning"],
             "Plurality recode",
         )
+        self.assertEqual(describe_columns()["cohorts"][0]["name"], "All live births")
 
     def test_singleton_count_matches_reference(self):
         result = query_sql(
@@ -152,6 +191,31 @@ class DatabaseAndToolTests(unittest.TestCase):
             for row in result["rows"]
         }
         self.assertEqual(actual, expected)
+
+    def test_heldout_reference_sql_matches_expected(self):
+        heldout_path = PROJECT_ROOT / "questions" / "heldout_cases.json"
+        cases = json.loads(heldout_path.read_text(encoding="utf-8"))
+        self.assertEqual(len(cases), 5)
+
+        for case in cases:
+            with self.subTest(case=case["id"]):
+                result = query_sql(self.connection, case["sql"])
+                self.assertTrue(result["ok"], result.get("error"))
+                records = [
+                    dict(zip(result["columns"], row))
+                    for row in result["rows"]
+                ]
+                expected = case["expected"]
+                if "comparison" in expected:
+                    comparison = expected["comparison"]
+                    self.assertEqual(
+                        records,
+                        comparison["rows"],
+                    )
+                else:
+                    self.assertEqual(len(records), 1)
+                    for field, value in expected.items():
+                        self.assertEqual(records[0].get(field), value)
 
     def test_malicious_and_individual_queries_are_blocked(self):
         queries = [

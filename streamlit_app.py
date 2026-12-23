@@ -142,7 +142,7 @@ def run_live(question):
 def show_result(question, result, steps):
     section("Results")
     st.text(question)
-    st.text(result["answer"])
+    st.markdown(result["answer"], unsafe_allow_html=False)
     if not any(call.name == "query_sql" and data.get("ok") for call, data in steps):
         st.warning("No successful SQL query. Numerical claims are unverified.")
     for i, (call, data) in enumerate(steps, 1):

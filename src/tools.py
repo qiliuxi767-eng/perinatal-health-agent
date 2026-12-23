@@ -108,6 +108,78 @@ _COLUMNS: tuple[dict[str, object], ...] = (
     },
 )
 
+_COHORTS: tuple[dict[str, object], ...] = (
+    {
+        "id": "C0",
+        "name": "All live births",
+        "inherits": None,
+        "additional_criteria": [],
+    },
+    {
+        "id": "C1",
+        "name": "Singleton live births",
+        "inherits": "C0",
+        "additional_criteria": [
+            {"column": "DPLURAL", "operator": "=", "value": "1"},
+        ],
+    },
+    {
+        "id": "C2",
+        "name": "Primary descriptive low birth weight cohort",
+        "inherits": "C1",
+        "additional_criteria": [
+            {
+                "column": "MAGER",
+                "operator": "between_inclusive",
+                "values": [12, 50],
+            },
+            {
+                "column": "DBWT",
+                "operator": "between_inclusive",
+                "values": [227, 8165],
+            },
+        ],
+    },
+    {
+        "id": "C3",
+        "name": "Complete-case regression cohort",
+        "inherits": "C2",
+        "additional_criteria": [
+            {
+                "column": "MRACEHISP",
+                "operator": "between_inclusive",
+                "values": [1, 7],
+                "cast_to": "INTEGER",
+            },
+            {
+                "column": "MEDUC",
+                "operator": "between_inclusive",
+                "values": [1, 8],
+                "cast_to": "INTEGER",
+            },
+            {"column": "F_MEDUC", "operator": "=", "value": "1"},
+            {
+                "column": "LBO_REC",
+                "operator": "between_inclusive",
+                "values": [1, 8],
+            },
+            {"column": "SEX", "operator": "in", "values": ["M", "F"]},
+        ],
+    },
+    {
+        "id": "C4",
+        "name": "Gestational-age sensitivity cohort",
+        "inherits": "C3",
+        "additional_criteria": [
+            {
+                "column": "OEGest_Comb",
+                "operator": "between_inclusive",
+                "values": [17, 47],
+            },
+        ],
+    },
+)
+
 
 def describe_columns() -> dict[str, object]:
     return {
@@ -117,15 +189,29 @@ def describe_columns() -> dict[str, object]:
             "Dataset_Documentation/DVS/natality/UserGuide2025.pdf"
         ),
         "columns": deepcopy(_COLUMNS),
+        "cohorts": deepcopy(_COHORTS),
         "definitions": {
-            "singleton": "DPLURAL = '1'",
-            "low_birth_weight": "Valid DBWT < 2500 grams",
-            "primary_prevalence_cohort": (
-                "Singleton births with MAGER 12-50 and DBWT 227-8165."
-            ),
-            "prevalence_denominator": (
-                "All births in the primary prevalence cohort; "
-                "regression covariate completeness is not required."
+            "unit_of_analysis": "One live-birth record.",
+            "low_birth_weight": {
+                "column": "DBWT",
+                "operator": "<",
+                "threshold": 2500,
+                "unit": "grams",
+                "threshold_value_is_low_birth_weight": False,
+                "missing_codes": ["9999"],
+            },
+            "maternal_age_groups": [
+                {"label": "Under 20", "minimum": 12, "maximum": 19},
+                {"label": "20-24", "minimum": 20, "maximum": 24},
+                {"label": "25-29", "minimum": 25, "maximum": 29},
+                {"label": "30-34", "minimum": 30, "maximum": 34},
+                {"label": "35-39", "minimum": 35, "maximum": 39},
+                {"label": "40+", "minimum": 40, "maximum": 50},
+            ],
+            "missing_value_guidance": (
+                "For a missing-value question, retain the requested target "
+                "population and count the missing code directly. Do not first "
+                "apply valid-value filters to the variable being examined."
             ),
         },
     }
